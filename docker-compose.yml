@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        - INSTALL_BROWSERS=${INSTALL_BROWSERS:-false}
+    container_name: prediction-market-backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - MOCK_MODE=${MOCK_MODE:-true}
+      - AI_MODE=${AI_MODE:-browser}
+      - AI_BROWSER=${AI_BROWSER:-chatgpt}
+      - POLYMARKET_API_KEY=${POLYMARKET_API_KEY:-}
+      - KALSHI_API_KEY=${KALSHI_API_KEY:-}
+      - GNEWS_API_KEY=${GNEWS_API_KEY:-}
+      - DEFAULT_FEE_PERCENT=${DEFAULT_FEE_PERCENT:-2.0}
+      - NEWS_WINDOW_HOURS=${NEWS_WINDOW_HOURS:-72}
+      - MAX_NEWS_ARTICLES=${MAX_NEWS_ARTICLES:-10}
+      - PLAYWRIGHT_USER_DATA_DIR=/app/chrome-profile
+      - PLAYWRIGHT_HEADLESS=${PLAYWRIGHT_HEADLESS:-true}
+    volumes:
+      - ./chrome-profile:/app/chrome-profile:rw
+    networks:
+      - prediction-market-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: prediction-market-frontend
+    restart: unless-stopped
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_URL=http://localhost:8000/api
+    depends_on:
+      - backend
+    networks:
+      - prediction-market-network
+
+networks:
+  prediction-market-network:
+    driver: bridge
